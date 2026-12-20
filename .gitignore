@@ -18,7 +18,7 @@ target/
 *.iws
 *.iml
 *.ipr
-
+ebank-bot/src/main/resources/application.properties
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
@@ -33,3 +33,15 @@ build/
 .vscode/
 
 **/application.properties
+
+
+### Secrets ###
+.env
+.env.*
+!.env.example
+**/application-secret.properties
+**/application-secrets.properties
+
+### API Keys ###
+secrets/
+credentials/
