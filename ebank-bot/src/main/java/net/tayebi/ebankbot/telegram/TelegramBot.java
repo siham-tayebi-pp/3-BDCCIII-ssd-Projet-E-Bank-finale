@@ -32,7 +32,7 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     @Override
     public String getBotUsername() {
-        return "e_bank_project1_bot";
+        return "e_bank_project_finale_bot";
     }
 
     @PostConstruct
