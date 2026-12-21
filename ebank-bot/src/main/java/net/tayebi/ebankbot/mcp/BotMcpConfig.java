@@ -16,8 +16,11 @@ public class BotMcpConfig {
     // 1) Ajoute "Authorization: Bearer <token du bot>" à chaque appel MCP
     @Bean
     McpSyncHttpClientRequestCustomizer botAuthCustomizer(BotTokenProvider tokens) {
-        return (HttpRequest.Builder builder, String method, URI endpoint, String body, McpTransportContext ctx) ->
+        return (HttpRequest.Builder builder, String method, URI endpoint, String body, McpTransportContext ctx) -> {
+            if (endpoint.getPort() == 8058) {   // uniquement credit-service
                 builder.header("Authorization", "Bearer " + tokens.getToken());
+            }
+        };
     }
 
     // 2) Outils invisibles pour le LLM (appelés uniquement par le code Java du bot)

@@ -41,6 +41,7 @@ public class EbankAIAgent {
     }
 
     // utilisée par le contrôleur web (/chat)
+    // utilisée par le contrôleur web (/chat)
     public String chat(String query) {
         return chat(0L, query);
     }
