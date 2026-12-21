@@ -113,7 +113,7 @@ Les captures gardent leur nom d'origine dans `rapports-images/`.
 ### 4.1 🏗️ Infrastructure et passerelle
 
 <table>
-<tr><td align="center" width="50%"><img src="rapports-images/1.png" width="100%"/><br/><sub><b>1</b> · Eureka : services enregistrés</sub></td><td align="center" width="50%"><img src="rapports-images/2.png" width="100%"/><br/><sub><b>2</b> · Docker : broker Kafka actif</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/1''''.png" width="100%"/><br/><sub><b>1</b> · Eureka : services enregistrés</sub></td><td align="center" width="50%"><img src="rapports-images/2.png" width="100%"/><br/><sub><b>2</b> · Docker : broker Kafka actif</sub></td></tr>
 <tr><td align="center" width="50%"><img src="rapports-images/3.png" width="100%"/><br/><sub><b>3</b> · Comptes via la gateway</sub></td><td align="center" width="50%"><img src="rapports-images/4.png" width="100%"/><br/><sub><b>4</b> · Clients via la gateway</sub></td></tr>
 <tr><td align="center" width="50%"><img src="rapports-images/5.png" width="100%"/><br/><sub><b>5</b> · Bot appelé directement (8088)</sub></td><td align="center" width="50%"><img src="rapports-images/6.png" width="100%"/><br/><sub><b>6</b> · Bot appelé via la gateway (9999)</sub></td></tr>
 </table>
