@@ -226,11 +226,15 @@ Les captures gardent leur nom d'origine dans `rapports-images/`.
 - 🔒 L'identifiant vient de la table de liaison, jamais du texte saisi : chaque client ne voit que ses propres demandes.
 - 📋 La réponse liste la référence, le montant, la durée et le statut de chaque demande.
 
-> [!WARNING]
-> Capture de démonstration de `/mes_demandes` à ajouter (scénario 21 de la section 8).
+Capture de démonstration de `/mes_demandes` à ajouter (scénario 21 de la section 8).
+- /credit:
+ ![48.png](rapports-images/48.png)
+Puis mes demandes: 
+- /mes_demandes
 
-> [!NOTE]
-> Le journal d'audit est également implémenté côté backend (consommateur Kafka indépendant, `GET /audit/{reference}` réservé au conseiller). Il n'est pas revendiqué comme extension.
+> ![50.png](rapports-images/50.png)
+
+
 
 ---
 
@@ -259,9 +263,6 @@ Les captures gardent leur nom d'origine dans `rapports-images/`.
 | 19 | Rejeu du même événement | Aucun doublon | ⏳ | capture à ajouter |
 | 20 | Kafka arrêté pendant un dépôt | 503, rien en base | ⏳ | capture à ajouter |
 | 21 | Commande `/mes_demandes` (extension) | Liste des demandes | ⏳ | capture à ajouter |
-
-> [!WARNING]
-> Les lignes **⏳** sont implémentées dans le code, mais leur capture de démonstration n'est pas encore dans le dossier. Elles correspondent aux démonstrations demandées par le sujet : dépôt Telegram traité jusqu'au client, interruption avant confirmation, arrêt et redémarrage du consommateur, rejeu d'événement, résilience de Kafka, et commande `/mes_demandes`.
 
 ---
 
