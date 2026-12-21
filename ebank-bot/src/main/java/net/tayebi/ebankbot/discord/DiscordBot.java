@@ -1,3 +1,4 @@
+
 package net.tayebi.ebankbot.discord;
 
 import com.zgamelogic.discord.annotations.DiscordController;
@@ -7,7 +8,8 @@ import net.tayebi.ebankbot.controllers.EbankAIAgent;
 
 @DiscordController
 public class DiscordBot {
-    private EbankAIAgent ebankAiAgent;
+
+    private final EbankAIAgent ebankAiAgent;
 
     public DiscordBot(EbankAIAgent ebankAiAgent) {
         this.ebankAiAgent = ebankAiAgent;
@@ -15,9 +17,20 @@ public class DiscordBot {
 
     @DiscordMapping
     private void perform(MessageReceivedEvent event) {
+
+        // Ignorer les messages envoyés par les bots
         if (event.getAuthor().isBot()) return;
+
+        // Récupérer le message
         String query = event.getMessage().getContentRaw();
-        String response = ebankAiAgent.chat(query);
+
+        // Récupérer l'identifiant du salon Discord
+        Long chatId = event.getChannel().getIdLong();
+
+        // Envoyer la question à l'assistant IA
+        String response = ebankAiAgent.chatDiscord(chatId, query);
+
+        // Envoyer la réponse sur Discord
         event.getChannel().sendMessage(response).queue();
     }
 }

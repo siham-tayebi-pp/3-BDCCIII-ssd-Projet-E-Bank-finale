@@ -4,11 +4,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.tool.ToolCallbackProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 @Service
@@ -44,18 +40,41 @@ public class EbankAIAgent {
                 .build();
     }
 
-    public String chat( String query) {
+    // utilisée par le contrôleur web (/chat)
+    public String chat(String query) {
+        return chat(0L, query);
+    }
 
-        return chatClient
-                .prompt()
+    // utilisée par Telegram : une mémoire par chat
+    public String chat(Long chatId, String query) {
+        return chatClient.prompt().user(query)
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, "tg-" + chatId))
+                .call().content();
+    }
+
+
+    public String chatTelegram(Long chatId, String query) {
+        return chatClient.prompt()
                 .user(query)
                 .advisors(a -> a.param(
                         ChatMemory.CONVERSATION_ID,
-                        "user-1"
+                        "telegram-" + chatId
                 ))
                 .call()
                 .content();
     }
+
+    public String chatDiscord(Long chatId, String query) {
+        return chatClient.prompt()
+                .user(query)
+                .advisors(a -> a.param(
+                        ChatMemory.CONVERSATION_ID,
+                        "discord-" + chatId
+                ))
+                .call()
+                .content();
+    }
+
     public Flux<String> chatStream(String query) {
 
         return chatClient
