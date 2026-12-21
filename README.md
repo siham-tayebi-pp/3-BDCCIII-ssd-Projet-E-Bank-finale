@@ -1,929 +1,323 @@
-# Projet eBank : Partie 3
+<div align="center">
 
-## Frontend Angular (comptes, chatbot, Markdown et streaming)
+# 🏦 E-Bank — Parcours sécurisé de demande de crédit
 
----
+### Projet de groupe · Angular · Spring Boot · Kafka · Keycloak · Telegram (MCP)
 
-## 1. Création du projet Angular
-
-On crée le projet Angular (`ng new <nom-du-projet>`).
-
-![img_52.png](images/img_52.png)
-
-### 1.1 Installation de Bootstrap et Bootstrap Icons
-
-On installe **Bootstrap** :
-
-![img_53.png](images/img_53.png)
-
-On installe **Bootstrap Icons** :
-
-![img_54.png](images/img_54.png)
-
-On fait l'installation via `npm install` :
-
-```bash
-npm install bootstrap bootstrap-icons
-```
-
-![img_55.png](images/img_55.png)
-
-### 1.2 Import des styles
-
-Puis on importe Bootstrap et Bootstrap Icons dans `src/styles.css` :
-
-```css
-/* You can add global styles to this file, and also import other style files */
-@import "bootstrap/dist/css/bootstrap.min.css";
-@import "bootstrap-icons/font/bootstrap-icons.min.css";
-```
-
-### 1.3 Lancement de l'application
-
-On lance l'application avec `ng serve` :
-
-![img_56.png](images/img_56.png)
-
-Voilà l'interface de notre application :
-
-![img_57.png](images/img_57.png)
-
----
-
-## 2. Template Bootstrap : la barre de navigation (navbar)
-
-On cherche un template Bootstrap simple sur <https://getbootstrap.com/docs/5.0/components/navbar> et voilà le template :
-
-```html
-<nav class="navbar navbar-expand-lg navbar-light bg-light">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">Navbar</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="#">Home</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" routerLink="/accounts">Accounts</a>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Dropdown
-          </a>
-          <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-            <li><a class="dropdown-item" href="#">Action</a></li>
-            <li><a class="dropdown-item" href="#">Another action</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="#">Something else here</a></li>
-          </ul>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link disabled" href="#" tabindex="-1" aria-disabled="true">Disabled</a>
-        </li>
-      </ul>
-      <form class="d-flex">
-        <input class="form-control me-2" type="search" placeholder="Search" aria-label="Search">
-        <button class="btn btn-outline-success" type="submit">Search</button>
-      </form>
-    </div>
-  </div>
-</nav>
-
-<router-outlet></router-outlet>
-```
-
-On le met dans `app.html`.
-
-> Pour que `routerLink` fonctionne, il faut importer `RouterLink` (et `RouterOutlet`) dans le tableau `imports` du composant `App`.
-
-### 2.1 Le menu ne marche pas : import du JavaScript de Bootstrap
-
-Là, le menu ne marche pas : il faut **importer le JavaScript de Bootstrap**. Les styles seuls ne suffisent pas pour la liste déroulante et le bouton du menu.
-
-![img_58.png](images/img_58.png)
-
-On ajoute donc ceci dans `angular.json` (section `build → options`) :
-
-```json
-"styles": [
-  "src/styles.css"
-],
-"scripts": [
-  "node_modules/bootstrap/dist/js/bootstrap.bundle.js"
-]
-```
-
-Et voilà : le JS est chargé et la navbar marche bien. On redémarre (`ng serve`) et la navbar s'affiche, avec la liste déroulante :
-
-![img_59.png](images/img_59.png)
-
----
-
-## 3. Le composant `Accounts`
-
-On crée notre composant web avec :
-
-```bash
-ng g c accounts
-```
-
-![img_60.png](images/img_60.png)
-
-On l'ajoute dans les routes (`app.routes.ts`) :
-
-```ts
-{ path: "accounts", component: Accounts },
-```
-
-> Les chemins Angular sont **sensibles à la casse** : le `path` doit être `"accounts"` (en minuscules) pour correspondre au `routerLink="/accounts"`.
-
-Et on l'affiche dans la barre de navigation du template :
-
-```html
-<a class="nav-link" routerLink="/accounts">Accounts</a>
-```
-
-Et voilà, on va voir l'application : ça marche.
-
-![img_61.png](images/img_61.png)
-
----
-
-## 4. Appel du backend depuis le composant
-
-On passe à démarrer notre backend, puis on écrit dans notre composant :
-
-```ts
-import {Component, inject} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-
-@Component({
-  selector: 'app-accounts',
-  imports: [],
-  templateUrl: './accounts.html',
-  styleUrl: './accounts.css',
-})
-export class Accounts {
-  private http = inject(HttpClient);
-  accounts$ = this.http.get('http://localhost:9999/EBANK-SERVICE/accounts');
-}
-```
-
-> Les comptes sont gérés par **EBANK-SERVICE** (et non CUSTOMER-SERVICE).
->
-> Dans les versions récentes d'Angular (v21), `HttpClient` est disponible par défaut. Dans les versions plus anciennes, il faut déclarer `provideHttpClient()` dans `app.config.ts`. Dans tous les cas, `provideHttpClient(...)` reste nécessaire pour enregistrer un **intercepteur** (voir section 8).
-
-Avec un **Observable**, on ne peut afficher les données que si on s'y **abonne** (*subscribe*), ou avec le pipe `async` dans le template. On précise aussi le type :
-
-```ts
-accounts$ = this.http.get<any[]>('http://localhost:9999/EBANK-SERVICE/accounts');
-```
-
-On ajoute ceci dans le template `accounts.html` (il faut aussi importer `AsyncPipe` dans le composant) :
-
-```html
-<div class="p-3">
-  @if (accounts$ | async; as accountList) {
-    <table class="table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Balance</th>
-          <th>Date</th>
-          <th>Type</th>
-          <th>CustomerId</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        @for (acc of accountList; track acc.id) {
-          <tr>
-            <td>{{ acc.id }}</td>
-            <td>{{ acc.balance }}</td>
-            <td>{{ acc.createdAt }}</td>
-            <td>{{ acc.type }}</td>
-            <td>{{ acc.customerId }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-</div>
-```
-
----
-
-## 5. Problème CORS
-
-On teste : ça ne marche pas, car il y a un **problème CORS** (*Cross-Origin Resource Sharing*).
-
-C'est-à-dire que notre backend n'autorise pas un frontend qui vient d'un autre nom de domaine (ici le frontend est sur `localhost:4200`, et la Gateway sur `localhost:9999`).
-
-On ajoute donc dans le `application.yml` de la **Gateway** :
-
-```yaml
-spring:
-  cloud:
-    gateway:
-      server:
-        webflux:
-          globalcors:
-            cors-configurations:
-              '[/**]':
-                allowed-origins: "*"
-                allowed-methods: "*"
-                allowed-headers: "*"
-```
-
-> En production, on remplacera `"*"` par l'origine du frontend (par ex. `http://localhost:4200`).
-
-On redémarre la Gateway, et c'est bon : nos comptes s'affichent, ça marche bien.
-
-![img_62.png](images/img_62.png)
-
----
-
-## 6. Création du modèle
-
-On passe à la création de notre **modèle** avec les deux interfaces `Account` et `AccountList`. Voilà notre modèle :
-
-```ts
-export interface Account {
-  id?: string,
-  balance?: number,
-  createdAt?: string,
-  type?: string,
-  customerId?: number
-}
-
-export interface AccountList {
-  accounts: Account[]
-}
-```
-
-![img_63.png](images/img_63.png)
-
-### 6.1 Modèle final avec gestion d'état
-
-On modifie ensuite notre modèle (`account.model.ts`) pour gérer **l'état de la requête** (succès / erreur) : `AccountListState` remplace `AccountList`.
-
-```ts
-export interface Account {
-  id?: string,
-  balance?: number,
-  createdAt?: string,
-  type?: string,
-  customerId?: number
-}
-
-export enum RequestStatus {
-  SUCCESS = 0,
-  ERROR = 1
-}
-
-export interface AccountListState {
-  accounts?: Account[],
-  status?: RequestStatus,
-  message?: string
-}
-```
-
-### 6.2 Composant avec `catchError`
-
-Pour **attraper les erreurs**, on utilise les opérateurs RxJS `map` et `catchError` :
-
-```ts
-import {Component, inject} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {AsyncPipe} from '@angular/common';
-import {Account, AccountListState, RequestStatus} from '../model/account.model';
-import {catchError, map, Observable, of} from 'rxjs';
-
-@Component({
-  selector: 'app-accounts',
-  imports: [
-    AsyncPipe
-  ],
-  templateUrl: './accounts.html',
-  styleUrl: './accounts.css',
-})
-export class Accounts {
-  private http = inject(HttpClient);
-
-  // Permet d'utiliser l'enum dans le template
-  protected readonly RequestStatus = RequestStatus;
-
-  accounts$: Observable<AccountListState> = this.http
-    .get<Account[]>('http://localhost:9999/EBANK-SERVICE/accounts')
-    .pipe(
-      map(resp => ({ accounts: resp, status: RequestStatus.SUCCESS })),
-      catchError(err => of({ status: RequestStatus.ERROR, message: err.statusText }))
-    );
-}
-```
-
-Et dans le template :
-
-```html
-<div class="p-3">
-  @if (accounts$ | async; as state) {
-    <table class="table">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Balance</th>
-          <th>Date</th>
-          <th>Type</th>
-          <th>CustomerId</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        @for (acc of state.accounts; track acc.id) {
-          <tr>
-            <td>{{ acc.id }}</td>
-            <td>{{ acc.balance }}</td>
-            <td>{{ acc.createdAt }}</td>
-            <td>{{ acc.type }}</td>
-            <td>{{ acc.customerId }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-</div>
-```
-
-On démarre, et c'est bon : toute la liste des comptes s'affiche.
-
-![img_64.png](images/img_64.png)
-
----
-
-## 7. Affichage des erreurs
-
-Comme on a un **état** (`state`), on peut faire :
-
-```html
-@if (state.status == RequestStatus.ERROR) {
-  <div class="text-danger">
-    {{ state.message }}
-  </div>
-} @else if (state.status == RequestStatus.SUCCESS) {
-  <!-- le tableau des comptes -->
-}
-```
-
-Ainsi, s'il y a une erreur, on affiche le **message d'erreur**. On met notre tableau dans le cas succès, et le `div` d'erreur dans le cas erreur.
-
-On essaie de **simuler une erreur** avec un endpoint erroné :
-
-```ts
-'http://localhost:9999/EBANK-SERVICE/act'
-```
-
-Et voilà, « Not Found » s'affiche dans le navigateur. On corrige donc notre endpoint (retour à `/accounts`).
-
-![img_65.png](images/img_65.png)
-
----
-
-## 8. Affichage « loading » (requête en cours) avec un intercepteur
-
-On passe à l'affichage d'un indicateur **« in progress »** pendant que la requête est en cours.
-
-Pour cela, on passe par un **intercepteur HTTP**, et on crée d'abord un service :
-
-```bash
-ng g s services/loading
-```
-
-On utilise un **signal** de type booléen, avec la valeur par défaut `false`, et on crée une méthode pour modifier le chargement (`setLoading`).
-
-![img_66.png](images/img_66.png)
-
-### 8.1 Le service `LoadingService`
-
-Première version (le nom de la méthode ne correspondait pas à ce qu'elle faisait : `setLoaded()` mettait toujours à `true`) :
-
-```ts
-loading = signal<boolean>(false);
-public isLoading = this.loading.asReadonly();
-public setLoaded() {
-  this.loading.set(true);
-}
-```
-
-On la modifie pour passer la valeur en paramètre :
-
-```ts
-import {Injectable, signal} from '@angular/core';
-
-@Injectable({
-  providedIn: 'root',
-})
-export class LoadingService {
-  loading = signal<boolean>(false);
-  public isLoading = this.loading.asReadonly();
-
-  public setLoading(value: boolean) {
-    this.loading.set(value);
-  }
-}
-```
-
-> On expose `isLoading` en **public** pour pouvoir l'appeler depuis le template (un membre `private` n'est pas accessible dans le template ; `protected` l'est dans le composant lui-même).
-
-### 8.2 L'intercepteur `loading`
-
-On crée aussi notre intercepteur (`ng g interceptor interceptors/loading`). À chaque fois que j'envoie une requête, elle passe par cet intercepteur. On y injecte notre `LoadingService` :
-
-```ts
-const loadingService = inject(LoadingService);
-```
-
-Au moment où la requête part, on passe le chargement à `true`. Une fois la réponse arrivée, on laisse passer la réponse et on utilise l'opérateur `finalize` pour repasser à `false` :
-
-```ts
-import {HttpInterceptorFn} from '@angular/common/http';
-import {inject} from '@angular/core';
-import {finalize} from 'rxjs';
-import {LoadingService} from '../services/loading';
-
-export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
-  const loadingService = inject(LoadingService);
-
-  loadingService.setLoading(true);
-
-  return next(req).pipe(
-    finalize(() => {
-      loadingService.setLoading(false);
-    })
-  );
-};
-```
-
-On a ainsi un intercepteur qui fait ce travail **une fois pour toute l'application**.
-
-> Remarque : avec un simple booléen, si plusieurs requêtes sont lancées en parallèle, le spinner disparaît dès que la première se termine. Pour un cas plus robuste, on utilise un **compteur** de requêtes en cours.
-
-### 8.3 Enregistrement de l'intercepteur
-
-On ajoute notre intercepteur dans `app.config.ts` pour qu'il fonctionne bien :
-
-```ts
-import {ApplicationConfig} from '@angular/core';
-import {provideRouter} from '@angular/router';
-import {provideHttpClient, withInterceptors} from '@angular/common/http';
-import {routes} from './app.routes';
-import {loadingInterceptor} from './interceptors/loading-interceptor';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes),
-    provideHttpClient(withInterceptors([loadingInterceptor]))
-  ]
-};
-```
-
-(Le nom du fichier de l'intercepteur dépend de ce que génère `ng g interceptor`.)
-
-### 8.4 Le spinner dans le composant
-
-Dans le composant `Accounts`, on injecte le service :
-
-```ts
-public loadingService = inject(LoadingService);
-```
-
-Puis on ajoute le spinner dans notre `div`, pour le chargement des données :
-
-```html
-@if (loadingService.isLoading()) {
-  <div class="spinner-border text-primary" role="status">
-    <span class="visually-hidden">Loading ...</span>
-  </div>
-}
-```
-
-### 8.5 Test
-
-On essaie de mettre le navigateur en mode réseau lent (**Slow 3G** / **Slow 4G**, dans l'onglet *Network* des outils de développement), et voilà : on voit notre **spinner bleu**.
-
-![img_67.png](images/img_67.png)
-
-![img_68.png](images/img_68.png)
-
----
-
-## 9. Intégration du chatbot dans Angular
-
-On passe à l'intégration de notre bot. On crée le composant `BotUi` (`ng g c bot-ui`) et on l'ajoute dans les routes :
-
-```ts
-{ path: "bot", component: BotUi },
-```
-
-Puis on ajoute un lien dans la navbar de `app.html` :
-
-```html
-<li class="nav-item">
-  <a class="nav-link" routerLink="/bot">ChatBot</a>
-</li>
-```
-
-![img_69.png](images/img_69.png)
-
-Et voilà notre bot est ajouté dans la page :
-
-![img_70.png](images/img_70.png)
-
-### 9.1 Le template HTML du composant `bot-ui`
-
-On modifie le HTML de notre composant `bot-ui` (champ de saisie + bouton de recherche avec une icône Bootstrap) :
-
-```html
-<div class="p-3">
-
-  <div class="card-body">
-    <input type="text" class="form-control m-2" style="display: inline; width: 80%">
-    <button class="btn btn-primary" style="display: inline">
-      <i class="bi bi-search"></i>
-    </button>
-  </div>
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![Kafka](https://img.shields.io/badge/Apache%20Kafka-events-231F20?logo=apachekafka&logoColor=white)
+![Keycloak](https://img.shields.io/badge/Keycloak-OIDC-4D4D4D?logo=keycloak&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-MCP%20bot-26A5E4?logo=telegram&logoColor=white)
 
 </div>
-```
 
-![img_71.png](images/img_71.png)
+> [!IMPORTANT]
+> **Travail complémentaire en groupe, encadré par le Pr. Mohamed YOUSSFI.**
+> **Groupe :** B · BDCC3 &nbsp;|&nbsp; **Membre :** SIHAM TAYEBI
 
-Et voilà, c'est bon.
+---
 
-### 9.2 La variable `query` et le binding `ngModel`
+## 🎯 En bref
 
-On déclare la variable `query` dans le fichier TypeScript de notre `BotUi` :
+| 🧩 Socle commun | 📡 Kafka | 🔐 Sécurité | 🤖 Canaux | 📸 Preuves |
+|:---:|:---:|:---:|:---:|:---:|
+| **3 microservices** créés et reliés via la gateway | **2 topics**, clé = référence | **OIDC** Keycloak, rôles CLIENT / ADVISOR / BOT | **Angular** et **Telegram via MCP** | **63 captures**, **13 tests HTTP** |
 
-```ts
-import { Component } from '@angular/core';
+> [!TIP]
+> Le dépôt de crédit fonctionne de bout en bout : un client dépose une demande, reçoit une **référence**, le conseiller la **traite avec un motif**, le **tableau de bord** se met à jour et le client est **notifié**.
 
-@Component({
-  selector: 'app-bot-ui',
-  imports: [],
-  templateUrl: './bot-ui.html',
-  styleUrl: './bot-ui.css',
-})
-export class BotUi {
-  query: any;
-}
-```
+---
 
-Puis on fait un **binding via `ngModel`** dans le template de `BotUi` (`[(ngModel)]="query"`, ce qui demande d'importer `FormsModule`). Ensuite, on fera le **streaming**, mais pas pour le moment.
+## 🗺️ Sommaire
 
-### 9.3 Vérification du bot avec l'URL
+1. [✅ Socle commun](#-1-socle-commun)
+2. [🏗️ Architecture](#️-2-architecture)
+3. [🔄 Parcours de dépôt](#-3-parcours-de-dépôt)
+4. [📸 Démonstration pas à pas](#-4-démonstration-pas-à-pas)
+5. [📨 Événements Kafka](#-5-événements-kafka)
+6. [🔐 Sécurité et droits](#-6-sécurité-et-droits)
+7. [🧩 Extension](#-7-extension--suivi-telegram)
+8. [🧪 Scénarios validés](#-8-scénarios-validés)
+9. [🚀 Lancement](#-9-lancement)
+10. [👤 Comptes de démonstration](#-10-comptes-de-démonstration)
+11. [🛠️ Améliorations prévues](#️-11-améliorations-prévues)
 
-Ici, je vérifie à nouveau que mon bot marche : je demande la liste des comptes, et c'est très bien, il les affiche, via l'URL :
+---
 
-<http://localhost:9999/EBANK-BOT/chat?query=donne%20moi%20la%20liste%20des%20comptes%20bancaires>
+## ✅ 1. Socle commun
 
-![img_72.png](images/img_72.png)
+| Exigence du sujet | Réalisation | Preuves |
+|---|---|---|
+| Microservice Spring Boot de crédit, base propre, API via la gateway | ✅ `credit-service` (port 8058), routes par Eureka sur la gateway (9999) | 1, 3, 13 |
+| Référence et statut **En attente** à l'enregistrement | ✅ Référence `CR-XXXXXXXX`, statut `PENDING` | 22, 23 |
+| Le conseiller **accepte ou refuse avec un motif** | ✅ Motif obligatoire, décision conservée | 30, 31, 32, 34, 42 |
+| Dépôt **depuis Angular** (montant, durée, confirmation, référence) | ✅ Récapitulatif puis confirmation | 39, 40, 41, 22 |
+| Dépôt **depuis Telegram via MCP** | ✅ Liaison, récapitulatif, confirmation explicite, outil MCP | 24, 25 |
+| Liaison Telegram depuis une **session Angular authentifiée** | ✅ Code à 6 chiffres, valable 10 minutes, à usage unique | 24 |
+| Tableau de bord : en attente, acceptées, refusées, délai moyen, filtre de période | ✅ | 36, 37 |
+| Événements Kafka à la création et à la décision, clé = référence | ✅ | kafka-01, kafka-02 |
+| Notifications consommées, consultables dans Angular, sans doublon | ✅ Déduplication par `eventId` | 35, 43 |
+| Connexion Keycloak OIDC, API protégées, droits côté serveur | ✅ | 16, 19, 26, http-01 à 13 |
 
-### 9.4 Appel du bot avec `HttpClient`
+> [!NOTE]
+> Les demandes déposées depuis Telegram sont enregistrées avec le canal `TELEGRAM` : elles apparaissent dans la liste du chatbot conseiller (capture 29). Les captures de traitement détaillées montrent surtout les demandes du canal Angular (voir section 8).
 
-On injecte `HttpClient` dans notre composant bot :
+---
 
-```ts
-import {Component, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {HttpClient} from '@angular/common/http';
+## 🏗️ 2. Architecture
 
-@Component({
-  selector: 'app-bot-ui',
-  imports: [
-    FormsModule
-  ],
-  templateUrl: './bot-ui.html',
-  styleUrl: './bot-ui.css',
-})
-export class BotUi {
-  query: any;
-  http: HttpClient = inject(HttpClient);
-}
-```
+### 2.1 Architecture cible fournie
 
-![img_73.png](images/img_73.png)
-
-> Dans cette version (Angular 21), il n'est **pas nécessaire** d'ajouter `HttpClient` dans `app.config.ts` : il est fourni par défaut (sauf pour déclarer des intercepteurs, comme ci-dessus).
-
-On revient au bot : on déclare une réponse sous forme d'**Observable**. Le type est `Observable<any>`, et on utilise le point d'exclamation (`!`) pour ne pas l'initialiser à la déclaration, mais seulement dans la méthode `askAgent()`.
-
-```ts
-import {Component, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
-
-@Component({
-  selector: 'app-bot-ui',
-  imports: [
-    FormsModule
-  ],
-  templateUrl: './bot-ui.html',
-  styleUrl: './bot-ui.css',
-})
-export class BotUi {
-  query: any;
-  http: HttpClient = inject(HttpClient);
-  response$!: Observable<any>;
-
-  askAgent() {
-    this.response$ = this.http.get("http://localhost:9999/EBANK-BOT/chat?query=" + this.query);
-  }
-}
-```
-
-Et dans la page HTML, dans un `div`, on affiche la réponse :
-
-```html
-<div class="card-body">
-  @if (response$ | async; as botResponse) {
-    {{ botResponse }}
-  }
+<div align="center">
+<img src="rapports-images/Architecture%20cible%20d%E2%80%99une%20E-Bank%20connect%C3%A9e.png" width="92%"/>
 </div>
-```
 
-### 9.5 `responseType: 'text'`
+### 2.2 Architecture réalisée
 
-On teste : on voit bien la réponse, la liste des comptes :
-
-![img_74.png](images/img_74.png)
-
-Maintenant, on veut que, quand on envoie la requête HTTP, le client sache que la réponse est du **texte** (le backend renvoie `text/plain`) :
-
-```ts
-askAgent() {
-  this.response$ = this.http.get("http://localhost:9999/EBANK-BOT/chat?query=" + this.query,
-    { responseType: 'text' }
-  );
-}
-```
-
-Maintenant, si on tape la question, la réponse s'affiche directement dans la page (plus besoin d'aller dans les outils de développement pour voir la réponse) :
-
-![img_75.png](images/img_75.png)
-
-> **Amélioration :** plutôt que de concaténer la question dans l'URL, on utilise les `params` de `HttpClient`, qui encodent correctement les espaces, accents et caractères spéciaux :
->
-> ```ts
-> this.http.get("http://localhost:9999/EBANK-BOT/chat", {
->   params: { query: this.query },
->   responseType: 'text'
-> });
-> ```
-
----
-
-## 10. Affichage en Markdown (ngx-markdown)
-
-La réponse du bot est du **Markdown** (tableaux, listes…). On installe donc la dépendance :
-
-```bash
-npm i ngx-markdown
-```
-
-(selon la version, la bibliothèque `marked` peut devoir être installée aussi : `npm i marked`.)
-
-Et dans la configuration (`app.config.ts`), on ajoute `provideMarkdown()` :
-
-![img_76.png](images/img_76.png)
-
-![img_77.png](images/img_77.png)
-
-```ts
-providers: [
-  provideRouter(routes),
-  provideHttpClient(withInterceptors([loadingInterceptor])),
-  provideMarkdown()
-]
-```
-
-On importe `MarkdownComponent` dans les `imports` du composant `BotUi`, et on l'utilise dans le HTML du composant bot :
-
-```html
-<markdown [data]="botResponse">
-
-</markdown>
-```
-
-Et on teste : on demande « Donne-moi la liste des comptes bancaires » :
-
-![img_78.png](images/img_78.png)
-
-Puis « Donne-moi la liste des clients ». Ça marche très bien :
-
-![img_79.png](images/img_79.png)
-
-On demande aussi : « Donne-moi la liste des comptes bancaires sous forme d'un tableau » :
-
-![img_80.png](images/img_80.png)
-
-« Donne-moi la liste des comptes bancaires du client Imane sous forme d'un tableau » :
-
-![img_81.png](images/img_81.png)
-
-On veut aussi **ajouter un compte** : « Ajoute un compte bancaire avec balance=3400 de type current account et pour customer c'est Siham ». C'est bon, ça ajoute très bien :
-
-![img_82.png](images/img_82.png)
-
-Pour vérifier, on affiche tous les comptes de Siham pour voir s'il a été ajouté : « Donne-moi la liste des comptes bancaires de Siham sous forme de tableau ». Et voilà, on le voit bien ici :
-
-![img_83.png](images/img_83.png)
-
----
-
-## 11. Spinner dans le chatbot
-
-On ajoute aussi le **spinner « en cours »** pour le cas où la réponse n'est pas encore prête, comme dans le cas des accounts avant :
-
-```html
-@if (loadingService.isLoading()) {
-  <div class="spinner-border text-primary" role="status">
-    <span class="visually-hidden">Loading ...</span>
-  </div>
-}
-```
-
-Mais on injecte donc le service dans notre `bot-ui.ts` :
-
-```ts
-loadingService = inject(LoadingService);
-```
-
-On teste, et voilà : le spinner s'affiche en attendant la réponse :
-
-![img_84.png](images/img_84.png)
-
----
-
-## 12. Streaming de la réponse
-
-Maintenant, si on fait un chatbot, on aura besoin du **streaming** : dès qu'un morceau de la réponse arrive, on l'affiche, sans attendre que toute la réponse soit prête.
-
-### 12.1 Côté backend (`ebank-bot`)
-
-Pour faire ce streaming, on va dans `ebank-bot` pour ajouter un nouvel endpoint `/chat-streaming`. Au lieu de retourner un `String`, on retourne un **`Flux<String>`**.
-
-On ajoute ceci dans l'agent (`EbankAIAgent`) :
-
-```java
-public Flux<String> chatStream(String query) {
-    return chatClient
-            .prompt()
-            .user(query)
-            .advisors(a -> a.param(
-                    ChatMemory.CONVERSATION_ID,
-                    "user-1"
-            ))
-            .stream()
-            .content();
-}
-```
-
-Et ceci dans le contrôleur :
-
-```java
-@GetMapping(value = "/chat-streaming", produces = MediaType.TEXT_PLAIN_VALUE)
-public Flux<String> chatStreaming(
-        @RequestParam(name = "query", defaultValue = "Bonjour") String query) {
-
-    return ebankAIAgent.chatStream(query);
-}
-```
-
-(imports : `reactor.core.publisher.Flux` et `org.springframework.http.MediaType`.)
-
-On redémarre le bot. Et voilà, nos comptes s'affichent en mode streaming :
-
-![img_85.png](images/img_85.png)
-
-![img_86.png](images/img_86.png)
-
-### 12.2 Côté Angular
-
-Maintenant, comment faire ce streaming dans Angular ? On crée, dans la partie bot, une méthode `askAgentStream()` avec un `pipe` : à chaque événement qui arrive, on utilise `map`.
-
-La requête est configurée avec `observe: 'events'` et `reportProgress: true` pour recevoir les événements de progression du téléchargement :
-
-```ts
-import {Component, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {HttpClient, HttpDownloadProgressEvent, HttpEventType} from '@angular/common/http';
-import {map, Observable} from 'rxjs';
-import {MarkdownComponent} from 'ngx-markdown';
-import {LoadingService} from '../services/loading';
-
-@Component({
-  selector: 'app-bot-ui',
-  imports: [FormsModule, MarkdownComponent, AsyncPipe],
-  templateUrl: './bot-ui.html',
-  styleUrl: './bot-ui.css',
-})
-export class BotUi {
-  query: string = '';
-  private http = inject(HttpClient);
-  loadingService = inject(LoadingService);
-  response$!: Observable<any>;
-
-  askAgentStream() {
-    this.response$ = this.http.get("http://localhost:9999/EBANK-BOT/chat-streaming", {
-      params: { query: this.query },
-      responseType: 'text',
-      observe: 'events',
-      reportProgress: true
-    }).pipe(
-      map(event => {
-        switch (event.type) {
-          case HttpEventType.Sent:
-            return { type: 'Sent' };
-          case HttpEventType.DownloadProgress:
-            return { type: 'Response', content: (event as HttpDownloadProgressEvent).partialText };
-          case HttpEventType.Response:
-            return { type: 'Response', content: event.body };
-          default:
-            return { type: 'Other', data: event };
-        }
-      })
-    );
-  }
-}
-```
-
-(`AsyncPipe` s'importe depuis `@angular/common`.)
-
-Et dans le HTML, on appelle `askAgentStream()` :
-
-```html
-<button (click)="askAgentStream()" class="btn btn-primary" style="display: inline">
-  <i class="bi bi-search"></i>
-</button>
-```
-
-On teste donc : voilà, ça marche en streaming, la réponse s'affiche en temps réel :
-
-![img_87.png](images/img_87.png)
-
-Dans le template, on affiche les événements de type `Response` avec le composant Markdown :
-
-```html
-<div class="card-body">
-  @if (response$ | async; as resp) {
-    @if (resp.type == 'Response') {
-      <markdown [data]="resp.content"></markdown>
-    }
-  }
+<div align="center">
+<img src="rapports-images/archi2.png" width="92%"/>
 </div>
-```
 
-Et on met `reportProgress: true` dans les options de la requête (déjà fait ci-dessus). On teste, et voilà, ça s'affiche en mode streaming :
-
-![img_88.png](images/img_88.png)
-
-On teste avec « liste des comptes bancaires sous forme de tableau avec bordure » : c'est bon, le tableau s'affiche en streaming :
-
-![img_89.png](images/img_89.png)
+| Service | Port | Rôle |
+|---|---|---|
+| 🧭 discovery-service (Eureka) | 8761 | Registre des services |
+| 🚪 gateway-service | 9999 | Point d'entrée unique |
+| 👥 customer-service | 8056 | Clients (existant) |
+| 🏦 ebank-service | 8057 | Comptes bancaires (existant) |
+| 💳 **credit-service** | 8058 | Demandes, décisions, statistiques, lien Telegram, serveur MCP |
+| 🔔 **notification-service** | 8059 | Consomme les décisions, crée les notifications |
+| 🧾 audit-service | 8060 | Consommateur Kafka indépendant |
+| 🤖 **ebank-bot** | 8088 | Bot Telegram, client MCP vers credit-service |
+| 🔑 Keycloak | 8180 | OpenID Connect, realm `enset-bdcc-realme` |
+| 📨 Kafka | 9092 | Topics `credit.request.created` et `credit.request.decided` |
+| 🖥️ Angular | 4200 | Interface client et conseiller |
 
 ---
 
-## 13. Récapitulatif des corrections apportées
+## 🔄 3. Parcours de dépôt
 
-| # | Endroit | Erreur dans la version d'origine | Correction |
-|---|---|---|---|
-| 1 | Image `img_52` | Crochets parasites autour du lien image | Lien image corrigé |
-| 2 | `angular.json` | Emplacement peu clair | Précisé : `build → options` (`styles` + `scripts`) |
-| 3 | Navbar | `RouterLink` / `RouterOutlet` à importer non mentionnés | Remarque ajoutée |
-| 4 | Commande | `ng g c accoutns` (faute de frappe) | `ng g c accounts` |
-| 5 | Route | `path: "Accounts"` alors que `routerLink="/accounts"` (Angular est sensible à la casse) | `path: "accounts"` |
-| 6 | Premier appel HTTP | URL `CUSTOMER-SERVICE/accounts` alors que les comptes sont dans EBANK-SERVICE | `EBANK-SERVICE/accounts` |
-| 7 | Composant | `AsyncPipe` non importé dans la première version | Ajouté à `imports` |
-| 8 | Gateway YAML (CORS) | Indentation cassée | YAML valide ; remarque sur `"*"` en production |
-| 9 | Appel HTTP | `get<Observable<AccountListState>>(...)` (mauvais type) | `get<Account[]>(...)` + `map` vers `AccountListState` |
-| 10 | `catchError` | `errorMessage` alors que l'interface déclare `message` ; paramètre `caught` inutile | `message: err.statusText` |
-| 11 | Template | `RequestStatus` utilisé dans le template sans être exposé par le composant | `protected readonly RequestStatus = RequestStatus;` |
-| 12 | Template | `track acc` (suit l'objet entier) | `track acc.id` |
-| 13 | `LoadingService` | `setLoaded()` mettait toujours `true` | `setLoading(value: boolean)` |
-| 14 | Intercepteur | Enregistrement dans `app.config.ts` non montré | `provideHttpClient(withInterceptors([...]))` |
-| 15 | Spinner | Accès à `isLoading` impossible depuis le template | Service injecté en `public` dans le composant |
-| 16 | Spinner | Booléen unique fragile avec plusieurs requêtes simultanées | Remarque ajoutée (compteur de requêtes) |
-| 17 | `BotUi` | Variable `askAgent: any;` laissée dans une version intermédiaire (méthode et propriété du même nom) | Supprimée, `askAgent()` est une vraie méthode |
-| 18 | `BotUi` | Question concaténée dans l'URL (`"...?query=" + this.query`), mal encodée avec espaces/accents/`&` | Utilisation de `params: { query: this.query }` |
-| 19 | Template `bot-ui` | `ngModel` et `(click)` non montrés dans le HTML | Binding `[(ngModel)]="query"` et `(click)` précisés |
-| 20 | Template streaming | Faute de frappe `'Respponse'` : la condition n'était jamais vraie | `'Response'` |
-| 21 | Streaming | `reportProgress` ajouté seulement à la fin | Inclus dès la déclaration de la requête |
-| 22 | Markdown | `MarkdownComponent` à importer dans le composant non mentionné | Ajouté aux `imports` |
-| 23 | Streaming backend | Imports `Flux` / `MediaType` non mentionnés | Ajoutés |
-| 24 | `EbankAIAgent.chatStream` | `"user-1"` identique pour tous les utilisateurs (mémoire partagée) | Remarque conservée côté partie 2 (identifiant par utilisateur recommandé) |
-| 25 | `HttpClient` | Il fallait `provideHttpClient()` dans les anciennes versions | Précisé : inutile par défaut en Angular 21, sauf pour les intercepteurs |
-| 26 | Images | Les noms `img_68` à `img_75` sont réutilisés dans les parties 2 et 3 (même nom de fichier) | Utiliser des noms uniques (ex. `partie3_img_68.png`) pour éviter les écrasements |
-| 27 | Orthographe / formulation | Nombreuses fautes de frappe et phrases incomplètes (« ngmodel », « streming », « intecepetoer »…) | Texte reformulé et corrigé |
+Les deux parcours partagent le même microservice, la même validation et les mêmes événements Kafka.
+
+![archi5.png](rapports-images/archi5.png)
+> [!TIP]
+> **Sans « oui » explicite**, le bot n'appelle jamais l'outil MCP. Une conversation interrompue ne crée donc aucune demande.
+
+---
+
+## 📸 4. Démonstration pas à pas
+
+Les captures gardent leur nom d'origine dans `rapports-images/`.
+
+### 4.1 🏗️ Infrastructure et passerelle
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/1.png" width="100%"/><br/><sub><b>1</b> · Eureka : services enregistrés</sub></td><td align="center" width="50%"><img src="rapports-images/2.png" width="100%"/><br/><sub><b>2</b> · Docker : broker Kafka actif</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/3.png" width="100%"/><br/><sub><b>3</b> · Comptes via la gateway</sub></td><td align="center" width="50%"><img src="rapports-images/4.png" width="100%"/><br/><sub><b>4</b> · Clients via la gateway</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/5.png" width="100%"/><br/><sub><b>5</b> · Bot appelé directement (8088)</sub></td><td align="center" width="50%"><img src="rapports-images/6.png" width="100%"/><br/><sub><b>6</b> · Bot appelé via la gateway (9999)</sub></td></tr>
+</table>
+
+### 4.2 🔑 Keycloak
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/7.png" width="100%"/><br/><sub><b>7</b> · Démarrage de Keycloak 26.8.2 (port 8180)</sub></td><td align="center" width="50%"><img src="rapports-images/8.png" width="100%"/><br/><sub><b>8</b> · Console d'administration</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/9.png" width="100%"/><br/><sub><b>9</b> · Realms, dont `enset-bdcc-realme`</sub></td><td align="center" width="50%"><img src="rapports-images/10.png" width="100%"/><br/><sub><b>10</b> · Rôles du realm</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/11.png" width="100%"/><br/><sub><b>11</b> · Client `ebank-bot` : rôle **BOT** attribué</sub></td><td align="center" width="50%"><img src="rapports-images/12.png" width="100%"/><br/><sub><b>12</b> · Utilisateurs de démonstration</sub></td></tr>
+</table>
+
+### 4.3 🧱 Création des microservices
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/13.png" width="100%"/><br/><sub><b>13</b> · `credit-service` (Spring Boot, Java 21)</sub></td><td align="center" width="50%"><img src="rapports-images/14.png" width="100%"/><br/><sub><b>14</b> · `notification-service`</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/15.png" width="100%"/><br/><sub><b>15</b> · `audit-service`</sub></td><td width="50%"></td></tr>
+</table>
+
+### 4.4 🖥️ Parcours client Angular
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/18.png" width="100%"/><br/><sub><b>18</b> · Navbar avant connexion</sub></td><td align="center" width="50%"><img src="rapports-images/19.png" width="100%"/><br/><sub><b>19</b> · Connexion de `client1` (OIDC)</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/20.png" width="100%"/><br/><sub><b>20</b> · Comptes de `client1`</sub></td><td align="center" width="50%"><img src="rapports-images/21.png" width="100%"/><br/><sub><b>21</b> · Chatbot : liste des comptes</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/22.png" width="100%"/><br/><sub><b>22</b> · Dépôt Angular · référence **CR-2F293D3C**</sub></td><td align="center" width="50%"><img src="rapports-images/23.png" width="100%"/><br/><sub><b>23</b> · Mes demandes : statut **PENDING**</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/39.png" width="100%"/><br/><sub><b>39</b> · Formulaire « Nouvelle demande »</sub></td><td align="center" width="50%"><img src="rapports-images/40.png" width="100%"/><br/><sub><b>40</b> · Récapitulatif avant confirmation</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/41.png" width="100%"/><br/><sub><b>41</b> · Demande enregistrée · **CR-7C021D6C**</sub></td><td width="50%"></td></tr>
+</table>
+
+### 4.5 📱 Dépôt depuis Telegram via MCP
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/24.png" width="100%"/><br/><sub><b>24</b> · Code de liaison généré depuis Angular</sub></td><td align="center" width="50%"><img src="rapports-images/25.png" width="100%"/><br/><sub><b>25</b> · Liaison, saisie, récapitulatif et demande de confirmation</sub></td></tr>
+</table>
+
+### 4.6 🧑‍💼 Traitement par le conseiller
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/26.png" width="100%"/><br/><sub><b>26</b> · Connexion de `advisor1`</sub></td><td align="center" width="50%"><img src="rapports-images/27.png" width="100%"/><br/><sub><b>27</b> · Navbar conseiller</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/28.png" width="100%"/><br/><sub><b>28</b> · Comptes vus par le conseiller</sub></td><td align="center" width="50%"><img src="rapports-images/29.png" width="100%"/><br/><sub><b>29</b> · Liste des demandes via le chatbot conseiller : origines ANGULAR et **TELEGRAM** (statuts TIMEOUT d'une version antérieure)</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/30.png" width="100%"/><br/><sub><b>30</b> · Demandes en attente, boutons Accepter et Refuser</sub></td><td align="center" width="50%"><img src="rapports-images/31.png" width="100%"/><br/><sub><b>31</b> · Motif « Dossier complet » saisi</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/32.png" width="100%"/><br/><sub><b>32</b> · Après acceptation · statut **ACCEPTED**</sub></td><td align="center" width="50%"><img src="rapports-images/34.png" width="100%"/><br/><sub><b>34</b> · Demande refusée · motif « Revenus insuffisants »</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/37.png" width="100%"/><br/><sub><b>37</b> · Liste des demandes (interface stylée)</sub></td><td align="center" width="50%"><img src="rapports-images/42.png" width="100%"/><br/><sub><b>42</b> · Décision avec le motif « Profil conforme »</sub></td></tr>
+</table>
+
+### 4.7 📊 Tableau de bord et suivi client
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/36.png" width="100%"/><br/><sub><b>36</b> · Tableau de bord : 6 demandes, 5 acceptées, 1 refusée, délai moyen 4 min</sub></td><td align="center" width="50%"><img src="rapports-images/33.png" width="100%"/><br/><sub><b>33</b> · Mes demandes : statuts **ACCEPTED** et motifs</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/38.png" width="100%"/><br/><sub><b>38</b> · Mes demandes (interface stylée)</sub></td><td align="center" width="50%"><img src="rapports-images/35.png" width="100%"/><br/><sub><b>35</b> · Notifications : décisions acceptées et refusée</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/43.png" width="100%"/><br/><sub><b>43</b> · Notifications (interface stylée)</sub></td><td align="center" width="50%"><img src="rapports-images/47.png" width="100%"/><br/><sub><b>47</b> · Mes comptes : solde total et 15 comptes</sub></td></tr>
+</table>
+
+### 4.8 🤖 Chatbot
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/44.png" width="100%"/><br/><sub><b>44</b> · Liste des comptes en tableau</sub></td><td align="center" width="50%"><img src="rapports-images/45.png" width="100%"/><br/><sub><b>45</b> · Écran d'accueil</sub></td></tr>
+<tr><td align="center" width="50%"><img src="rapports-images/46.png" width="100%"/><br/><sub><b>46</b> · Question sur le solde des comptes</sub></td><td width="50%"></td></tr>
+</table>
+
+---
+
+## 📨 5. Événements Kafka
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/kafka-test/1.png" width="100%"/><br/><sub><b>kafka-01</b> · Topic `credit.request.created` : `CREDIT_REQUEST_CREATED`, clé = référence, statut PENDING</sub></td><td align="center" width="50%"><img src="rapports-images/kafka-test/2.png" width="100%"/><br/><sub><b>kafka-02</b> · Topic `credit.request.decided` : `CREDIT_REQUEST_DECIDED`, ACCEPTED, motif « Revenus suffisants »</sub></td></tr>
+</table>
+
+> [!NOTE]
+> Chaque événement porte un `eventId` UUID. Le notification-service crée une seule notification par `eventId` (contrôle applicatif et contrainte unique en base).
+
+---
+
+## 🔐 6. Sécurité et droits
+
+### 6.1 Obtention des jetons
+
+<table>
+<tr><td align="center" width="50%"><img src="rapports-images/16.png" width="100%"/><br/><sub><b>16</b> · Jeton de `client1` obtenu par le client HTTP (OIDC)</sub></td><td align="center" width="50%"><img src="rapports-images/17.png" width="100%"/><br/><sub><b>17</b> · Extraction automatique du `access_token` pour les requêtes suivantes</sub></td></tr>
+</table>
+
+### 6.2 Tests HTTP sur les règles d'accès
+
+| Test | Scénario | Résultat |
+|:---:|---|:---:|
+| <img src="rapports-images/http-client-test/1.png" width="220"/> | Jeton `client1` | 🟢 Jeton obtenu |
+| <img src="rapports-images/http-client-test/2.png" width="220"/> | Jeton `client2` (second client) | 🟢 Jeton obtenu |
+| <img src="rapports-images/http-client-test/3.png" width="220"/> | Jeton `advisor1` | 🟢 Jeton obtenu |
+| <img src="rapports-images/http-client-test/4.png" width="220"/> | **S1** · Accès sans jeton | 🔴 **401** |
+| <img src="rapports-images/http-client-test/5.png" width="220"/> | **S2** · `client1` dépose une demande | 🟢 **200** |
+| <img src="rapports-images/http-client-test/6.png" width="220"/> | **S3** · `client1` liste ses demandes | 🟢 **200** |
+| <img src="rapports-images/http-client-test/7.png" width="220"/> | **S4** · `client2` lit la demande de `client1` | 🔴 **403** |
+| <img src="rapports-images/http-client-test/8.png" width="220"/> | **S5** · `client1` demande le tableau de bord | 🔴 **403** |
+| <img src="rapports-images/http-client-test/9.png" width="220"/> | **S6** · `client1` tente de décider | 🔴 **403** |
+| <img src="rapports-images/http-client-test/10.png" width="220"/> | **S7** · Décision sans motif | 🟠 **400** |
+| <img src="rapports-images/http-client-test/11.png" width="220"/> | **S8** · Acceptation par le conseiller | 🟢 **200** · ACCEPTED |
+| <img src="rapports-images/http-client-test/12.png" width="220"/> | **S9** · Nouvelle décision sur une demande traitée | 🟠 **409** |
+| <img src="rapports-images/http-client-test/13.png" width="220"/> | **S10** · Statistiques du conseiller | 🟢 **200** |
+
+> [!IMPORTANT]
+> Ces tests confirment les règles du sujet : le client ne voit que ses demandes, ne décide pas, n'accède pas au tableau de bord ; le conseiller décide avec un motif, une seule fois.
+
+---
+
+## 🧩 7. Extension : suivi Telegram
+
+**Retenue :** le client consulte ses demandes depuis le bot avec la commande `/mes_demandes`.
+
+- 🔎 Le bot appelle l'outil MCP `getMyCreditRequests` avec l'identifiant vérifié du client.
+- 🔒 L'identifiant vient de la table de liaison, jamais du texte saisi : chaque client ne voit que ses propres demandes.
+- 📋 La réponse liste la référence, le montant, la durée et le statut de chaque demande.
+
+> [!WARNING]
+> Capture de démonstration de `/mes_demandes` à ajouter (scénario 21 de la section 8).
+
+> [!NOTE]
+> Le journal d'audit est également implémenté côté backend (consommateur Kafka indépendant, `GET /audit/{reference}` réservé au conseiller). Il n'est pas revendiqué comme extension.
+
+---
+
+## 🧪 8. Scénarios validés
+
+| # | Scénario | Résultat attendu | Statut | Preuve |
+|:---:|---|---|:---:|---|
+| 1 | Accès sans jeton | 401 | ✅ | http-04 |
+| 2 | Dépôt d'une demande (client) | 200, référence | ✅ | http-05, 22 |
+| 3 | Liste de ses propres demandes | 200 | ✅ | http-06, 23 |
+| 4 | Lecture de la demande d'un autre client | 403 | ✅ | http-07 |
+| 5 | Tableau de bord réservé au conseiller | 403 pour le client | ✅ | http-08 |
+| 6 | Décision réservée au conseiller | 403 pour le client | ✅ | http-09 |
+| 7 | Décision avec motif obligatoire | 400 sans motif | ✅ | http-10 |
+| 8 | Acceptation avec motif | 200, ACCEPTED | ✅ | http-11, 32, 42 |
+| 9 | Décision conservée | 409 | ✅ | http-12 |
+| 10 | Statistiques du conseiller | 200 | ✅ | http-13, 36 |
+| 11 | Événement `created` publié | Consommé | ✅ | kafka-01 |
+| 12 | Événement `decided` publié | Consommé | ✅ | kafka-02 |
+| 13 | Liaison Telegram depuis Angular | Code 6 chiffres | ✅ | 24 |
+| 14 | Récapitulatif avant confirmation | Confirmation demandée | ✅ | 25 |
+| 15 | Notification client après décision | Notification avec motif | ✅ | 35, 43 |
+| 16 | Demande Telegram traitée, statut visible côté client | Statut mis à jour | ⏳ | capture à ajouter |
+| 17 | Conversation Telegram interrompue avant « oui » | Aucune demande créée | ⏳ | capture à ajouter |
+| 18 | Arrêt du notification-service, décision, redémarrage | Notification reçue | ⏳ | capture à ajouter |
+| 19 | Rejeu du même événement | Aucun doublon | ⏳ | capture à ajouter |
+| 20 | Kafka arrêté pendant un dépôt | 503, rien en base | ⏳ | capture à ajouter |
+| 21 | Commande `/mes_demandes` (extension) | Liste des demandes | ⏳ | capture à ajouter |
+
+> [!WARNING]
+> Les lignes **⏳** sont implémentées dans le code, mais leur capture de démonstration n'est pas encore dans le dossier. Elles correspondent aux démonstrations demandées par le sujet : dépôt Telegram traité jusqu'au client, interruption avant confirmation, arrêt et redémarrage du consommateur, rejeu d'événement, résilience de Kafka, et commande `/mes_demandes`.
+
+---
+
+## 🚀 9. Lancement
+
+**Prérequis :** Java 21, Maven (wrapper inclus), Node.js et npm, Angular CLI, Docker, Keycloak 26.x, un bot Telegram (BotFather).
+
+1. **Kafka** : à la racine du projet, `docker compose up -d`. Broker sur `localhost:9092`.
+2. **Keycloak** : démarrer sur le port 8180, puis configurer le realm (section 10).
+3. **Backend** (dans cet ordre) : `discovery-service` → `gateway-service` → `customer-service` → `ebank-service` → `credit-service` → `Notification-service` → `audit-service` → `ebank-bot`.
+   Chacun avec `./mvnw clean spring-boot:run` (Windows : `mvnw.cmd`).
+4. **Angular** : `cd angular-front && npm install && ng serve`, puis `http://localhost:4200`.
+
+| Paramètre Kafka | Valeur |
+|---|---|
+| Bootstrap | `localhost:9092` |
+| Topics | `credit.request.created`, `credit.request.decided` (clé = référence) |
+| Groupes | `notification-service`, `audit-service` (`auto-offset-reset=earliest`) |
+
+> [!NOTE]
+> Si Kafka est arrêté pendant un dépôt, le service répond **503** avec le message « Service de messagerie indisponible » et la demande n'est pas enregistrée (transaction annulée).
+
+---
+
+## 👤 10. Comptes de démonstration
+
+| Utilisateur | Rôle | Usage |
+|---|---|---|
+| `client1` | CLIENT | Dépôts Angular et Telegram, suivi, notifications |
+| `client2` | CLIENT | Test d'isolation des données |
+| `advisor1` | ADVISOR | Traitement des demandes, tableau de bord |
+| `ebank-bot` | BOT | Appels MCP du bot (service account) |
+
+Realm : `enset-bdcc-realme` · Client Angular : `ecom-client-ang` · Client bot : `ebank-bot`.
+Les mots de passe sont définis dans Keycloak et ne figurent pas dans ce document.
+
+---
+
+## 🛠️ 11. Améliorations prévues
+
+| # | Amélioration | Intérêt |
+|---|---|---|
+| 1 | Externaliser le token Telegram et le secret Keycloak en variables d'environnement | Sécurité des secrets |
+| 2 | Exporter le realm Keycloak dans le dépôt | Lancement reproductible |
+| 3 | Base persistante pour credit-service (H2 fichier) | Demandes conservées au redémarrage |
+| 4 | Publier `created` après le commit (`@TransactionalEventListener`) | Conformité stricte à la règle « après enregistrement » |
+| 5 | Retirer l'outil MCP sur `decide` | La décision reste réservée au conseiller |
+| 6 | Supprimer la règle `/credits/**` inutilisée | Surface d'attaque réduite |
+| 7 | Interface conseiller pour l'audit | Historique consultable par référence |
+
+---
+
+<div align="center">
+
+**Merci au Pr. Mohamed YOUSSFI pour l'encadrement de ce projet.** 🎓
+
+![Thanks](https://img.shields.io/badge/Encadr%C3%A9%20par-Pr.%20Mohamed%20YOUSSFI-4f46e5?style=for-the-badge)
+
+</div>
