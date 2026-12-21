@@ -234,35 +234,39 @@ Puis mes demandes:
 
 > ![50.png](rapports-images/50.png)
 
+si on met /credit :
+![51.png](rapports-images/51.png)
 
+voila aucune demande n'est cree:
+![52.png](rapports-images/52.png)
 
 ---
 
 ## 🧪 8. Scénarios validés
 
-| # | Scénario | Résultat attendu | Statut | Preuve |
-|:---:|---|---|:---:|---|
-| 1 | Accès sans jeton | 401 | ✅ | http-04 |
-| 2 | Dépôt d'une demande (client) | 200, référence | ✅ | http-05, 22 |
-| 3 | Liste de ses propres demandes | 200 | ✅ | http-06, 23 |
-| 4 | Lecture de la demande d'un autre client | 403 | ✅ | http-07 |
-| 5 | Tableau de bord réservé au conseiller | 403 pour le client | ✅ | http-08 |
-| 6 | Décision réservée au conseiller | 403 pour le client | ✅ | http-09 |
-| 7 | Décision avec motif obligatoire | 400 sans motif | ✅ | http-10 |
+| # | Scénario | Résultat attendu | Statut | Preuve          |
+|:---:|---|---|:---:|-----------------|
+| 1 | Accès sans jeton | 401 | ✅ | http-04         |
+| 2 | Dépôt d'une demande (client) | 200, référence | ✅ | http-05, 22     |
+| 3 | Liste de ses propres demandes | 200 | ✅ | http-06, 23     |
+| 4 | Lecture de la demande d'un autre client | 403 | ✅ | http-07         |
+| 5 | Tableau de bord réservé au conseiller | 403 pour le client | ✅ | http-08         |
+| 6 | Décision réservée au conseiller | 403 pour le client | ✅ | http-09         |
+| 7 | Décision avec motif obligatoire | 400 sans motif | ✅ | http-10         |
 | 8 | Acceptation avec motif | 200, ACCEPTED | ✅ | http-11, 32, 42 |
-| 9 | Décision conservée | 409 | ✅ | http-12 |
-| 10 | Statistiques du conseiller | 200 | ✅ | http-13, 36 |
-| 11 | Événement `created` publié | Consommé | ✅ | kafka-01 |
-| 12 | Événement `decided` publié | Consommé | ✅ | kafka-02 |
-| 13 | Liaison Telegram depuis Angular | Code 6 chiffres | ✅ | 24 |
-| 14 | Récapitulatif avant confirmation | Confirmation demandée | ✅ | 25 |
-| 15 | Notification client après décision | Notification avec motif | ✅ | 35, 43 |
-| 16 | Demande Telegram traitée, statut visible côté client | Statut mis à jour | ⏳ | capture à ajouter |
-| 17 | Conversation Telegram interrompue avant « oui » | Aucune demande créée | ⏳ | capture à ajouter |
-| 18 | Arrêt du notification-service, décision, redémarrage | Notification reçue | ⏳ | capture à ajouter |
-| 19 | Rejeu du même événement | Aucun doublon | ⏳ | capture à ajouter |
-| 20 | Kafka arrêté pendant un dépôt | 503, rien en base | ⏳ | capture à ajouter |
-| 21 | Commande `/mes_demandes` (extension) | Liste des demandes | ⏳ | capture à ajouter |
+| 9 | Décision conservée | 409 | ✅ | http-12         |
+| 10 | Statistiques du conseiller | 200 | ✅ | http-13, 36     |
+| 11 | Événement `created` publié | Consommé | ✅ | kafka-01        |
+| 12 | Événement `decided` publié | Consommé | ✅ | kafka-02        |
+| 13 | Liaison Telegram depuis Angular | Code 6 chiffres | ✅ | 24              |
+| 14 | Récapitulatif avant confirmation | Confirmation demandée | ✅ | 25              |
+| 15 | Notification client après décision | Notification avec motif | ✅ | 35, 43          |
+| 16 | Demande Telegram traitée, statut visible côté client | Statut mis à jour | ✅  |                 |
+| 17 | Conversation Telegram interrompue avant « oui » | Aucune demande créée | ✅  | 51, 52          |
+| 18 | Arrêt du notification-service, décision, redémarrage | Notification reçue | ✅  | 52              |
+| 19 | Rejeu du même événement | Aucun doublon | ✅  |                 |
+| 20 | Kafka arrêté pendant un dépôt | 503, rien en base | ✅  | 53              |
+| 21 | Commande `/mes_demandes` (extension) | Liste des demandes | ✅  | 50          |
 
 ---
 
