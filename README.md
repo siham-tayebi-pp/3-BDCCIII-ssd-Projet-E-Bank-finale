@@ -255,7 +255,7 @@ voila aucune demande n'est cree:
 | 7 | Décision avec motif obligatoire | 400 sans motif | ✅ | http-10         |
 | 8 | Acceptation avec motif | 200, ACCEPTED | ✅ | http-11, 32, 42 |
 | 9 | Décision conservée | 409 | ✅ | http-12         |
-| 10 | Statistiques du conseiller | 200 | ✅ | http-13, 36     |
+| 10 | Statistiques du conseiller | 200 | ✅ | http-13, 36     | 
 | 11 | Événement `created` publié | Consommé | ✅ | kafka-01        |
 | 12 | Événement `decided` publié | Consommé | ✅ | kafka-02        |
 | 13 | Liaison Telegram depuis Angular | Code 6 chiffres | ✅ | 24              |
