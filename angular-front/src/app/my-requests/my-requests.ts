@@ -1,26 +1,57 @@
-import { Component, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { CreditApi } from '../services/credit-api';
+
+type StatusFilter = 'ALL' | 'PENDING' | 'ACCEPTED' | 'REFUSED';
 
 @Component({
   selector: 'app-my-requests',
-  imports: [DatePipe],
-  template: `
-  <div class="p-3">
-    <h3>Mes demandes</h3>
-    <table class="table">
-      <thead><tr><th>Référence</th><th>Montant</th><th>Durée</th><th>Canal</th><th>Statut</th><th>Motif</th><th>Dépôt</th></tr></thead>
-      <tbody>
-      @for (r of items(); track r.reference) {
-        <tr><td>{{r.reference}}</td><td>{{r.amount}}</td><td>{{r.durationMonths}} m</td><td>{{r.channel}}</td>
-            <td><span class="badge" [class]="r.status=='ACCEPTED'?'bg-success':r.status=='REFUSED'?'bg-danger':'bg-warning text-dark'">{{r.status}}</span></td>
-            <td>{{r.decisionReason}}</td><td>{{r.createdAt | date:'short'}}</td></tr>
-      }
-      </tbody>
-    </table>
-  </div>`,
+  imports: [DatePipe, DecimalPipe],
+  templateUrl: './my-requests.html',
+  styleUrl: './my-requests.css',
 })
 export class MyRequests {
+  private api = inject(CreditApi);
+
   items = signal<any[]>([]);
-  constructor() { inject(CreditApi).mine().subscribe(d => this.items.set(d)); }
+  loading = signal(true);
+  error = signal('');
+  filter = signal<StatusFilter>('ALL');
+
+  counts = computed(() => {
+    const all = this.items();
+    return {
+      ALL: all.length,
+      PENDING: all.filter(r => r.status === 'PENDING').length,
+      ACCEPTED: all.filter(r => r.status === 'ACCEPTED').length,
+      REFUSED: all.filter(r => r.status === 'REFUSED').length,
+    };
+  });
+
+  filtered = computed(() => {
+    const f = this.filter();
+    return f === 'ALL' ? this.items() : this.items().filter(r => r.status === f);
+  });
+
+  constructor() { this.load(); }
+
+  load() {
+    this.loading.set(true);
+    this.error.set('');
+    this.api.mine().subscribe({
+      next: d => { this.items.set(d); this.loading.set(false); },
+      error: e => {
+        this.loading.set(false);
+        this.error.set(e.status === 401 ? 'Session expirée, reconnectez-vous.' : 'Impossible de charger vos demandes (erreur ' + e.status + ').');
+      },
+    });
+  }
+
+  statusLabel(s: string): string {
+    return s === 'PENDING' ? 'En attente' : s === 'ACCEPTED' ? 'Acceptée' : s === 'REFUSED' ? 'Refusée' : s;
+  }
+
+  statusKey(s: string): string {
+    return (s ?? '').toLowerCase();
+  }
 }

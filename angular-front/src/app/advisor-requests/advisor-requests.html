@@ -1,1 +1,104 @@
-<p>advisor-requests works!</p>
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Demandes de crédit</h2>
+      <p class="page-subtitle">Espace conseiller · traitez les demandes en attente</p>
+    </div>
+    <button type="button" class="btn-ghost" (click)="load()" [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise" [class.spin]="loading()"></i> Actualiser
+    </button>
+  </header>
+
+  <section class="tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">
+      Toutes <span class="count">{{ counts().ALL }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="filter() === 'PENDING'" (click)="filter.set('PENDING')">
+      En attente <span class="count count-pending">{{ counts().PENDING }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="filter() === 'ACCEPTED'" (click)="filter.set('ACCEPTED')">
+      Acceptées <span class="count count-accepted">{{ counts().ACCEPTED }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="filter() === 'REFUSED'" (click)="filter.set('REFUSED')">
+      Refusées <span class="count count-refused">{{ counts().REFUSED }}</span>
+    </button>
+
+    <div class="search">
+      <i class="bi bi-search"></i>
+      <input type="search" placeholder="Réf., client, canal…" [ngModel]="query()" (ngModelChange)="query.set($event)">
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="alert-box">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ error() }}</span>
+      <button type="button" (click)="error.set('')">Fermer</button>
+    </div>
+  }
+
+  <section class="card table-card">
+    @if (loading() && items().length === 0) {
+      <div class="skeleton-list">
+        @for (i of [1,2,3,4]; track i) { <div class="skeleton-row"></div> }
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="empty">
+        <i class="bi bi-inbox"></i>
+        <p>Aucune demande{{ filter() !== 'ALL' || query() ? ' ne correspond à ces critères' : '' }}.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="req-table">
+          <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Client</th>
+            <th class="num">Montant</th>
+            <th>Durée</th>
+            <th>Canal</th>
+            <th>Statut</th>
+            <th class="decision-col">Décision</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (r of filtered(); track r.reference) {
+              <tr [class.is-busy]="busyRef() === r.reference">
+                <td><code class="ref">{{ r.reference }}</code></td>
+                <td>
+                  <div class="client">
+                    <span class="avatar">{{ initials(r.ownerName) }}</span>
+                    <span>{{ r.ownerName }}</span>
+                  </div>
+                </td>
+                <td class="num"><strong>{{ r.amount | number:'1.0-0' }}</strong></td>
+                <td>{{ r.durationMonths }} mois</td>
+                <td><span class="chip">{{ r.channel }}</span></td>
+                <td><span class="pill pill-{{ r.status | lowercase }}"><span class="pill-dot"></span>{{ statusLabel(r.status) }}</span></td>
+                <td class="decision-col">
+                  @if (r.status === 'PENDING') {
+                    <div class="actions">
+                      <input class="reason" placeholder="Motif (optionnel)" [(ngModel)]="reasons[r.reference]" [disabled]="busyRef() === r.reference">
+                      <button type="button" class="btn-accept" (click)="decide(r.reference, true)" [disabled]="busyRef() === r.reference">
+                        <i class="bi bi-check-lg"></i> Accepter
+                      </button>
+                      <button type="button" class="btn-refuse" (click)="decide(r.reference, false)" [disabled]="busyRef() === r.reference">
+                        <i class="bi bi-x-lg"></i> Refuser
+                      </button>
+                    </div>
+                  } @else {
+                    <div class="decided">
+                      <span class="reason-text">{{ r.decisionReason || '—' }}</span>
+                      @if (r.decidedBy) { <small>par {{ r.decidedBy }}</small> }
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

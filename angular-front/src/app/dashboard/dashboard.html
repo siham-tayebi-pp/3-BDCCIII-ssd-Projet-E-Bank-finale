@@ -1,1 +1,144 @@
-<p>dashboard works!</p>
+<div class="dash">
+
+  <header class="dash-header">
+    <div>
+      <h2 class="dash-title">Tableau de bord</h2>
+      <p class="dash-subtitle">Suivi des demandes de crédit et délais de décision</p>
+    </div>
+    <div class="presets" role="group" aria-label="Période">
+      <button type="button" [class.active]="activePreset() === 'today'" (click)="applyPreset('today')">Aujourd'hui</button>
+      <button type="button" [class.active]="activePreset() === '7d'" (click)="applyPreset('7d')">7 jours</button>
+      <button type="button" [class.active]="activePreset() === '30d'" (click)="applyPreset('30d')">30 jours</button>
+      <button type="button" [class.active]="activePreset() === 'all'" (click)="applyPreset('all')">Tout</button>
+    </div>
+  </header>
+
+  <section class="filter-bar">
+    <label>
+      <span>Du</span>
+      <input type="date" [(ngModel)]="from" (ngModelChange)="onDateChange()">
+    </label>
+    <label>
+      <span>Au</span>
+      <input type="date" [(ngModel)]="to" (ngModelChange)="onDateChange()">
+    </label>
+    <button type="button" class="btn-apply" (click)="load()" [disabled]="loading()">
+      @if (loading()) { <span class="spinner" aria-hidden="true"></span> }
+      Appliquer
+    </button>
+  </section>
+
+  @if (error()) {
+    <div class="alert-box">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading() && !stats()) {
+    <div class="kpi-grid">
+      @for (i of [1,2,3,4]; track i) { <div class="kpi skeleton"></div> }
+    </div>
+  }
+
+  @if (stats(); as s) {
+    <section class="kpi-grid" [class.dimmed]="loading()">
+      <article class="kpi kpi-total">
+        <div class="kpi-icon"><i class="bi bi-files"></i></div>
+        <div class="kpi-body">
+          <span class="kpi-label">Total des demandes</span>
+          <strong class="kpi-value">{{ total() | number }}</strong>
+        </div>
+      </article>
+
+      <article class="kpi kpi-pending">
+        <div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div class="kpi-body">
+          <span class="kpi-label">En attente</span>
+          <strong class="kpi-value">{{ s.pending | number }}</strong>
+          <span class="kpi-hint">{{ share().pending }} % du total</span>
+        </div>
+      </article>
+
+      <article class="kpi kpi-accepted">
+        <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
+        <div class="kpi-body">
+          <span class="kpi-label">Acceptées</span>
+          <strong class="kpi-value">{{ s.accepted | number }}</strong>
+          <span class="kpi-hint">{{ share().accepted }} % du total</span>
+        </div>
+      </article>
+
+      <article class="kpi kpi-refused">
+        <div class="kpi-icon"><i class="bi bi-x-circle-fill"></i></div>
+        <div class="kpi-body">
+          <span class="kpi-label">Refusées</span>
+          <strong class="kpi-value">{{ s.refused | number }}</strong>
+          <span class="kpi-hint">{{ share().refused }} % du total</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="panels" [class.dimmed]="loading()">
+      <article class="panel panel-ring">
+        <h3 class="panel-title">Répartition des statuts</h3>
+        @if (total() > 0) {
+          <div class="ring-wrap">
+            <svg viewBox="0 0 200 200" class="ring" role="img" aria-label="Répartition des demandes">
+              <circle cx="100" cy="100" [attr.r]="radius" class="ring-track"/>
+              <circle cx="100" cy="100" [attr.r]="radius" class="ring-seg seg-accepted"
+                      [attr.stroke-dasharray]="arcs().accepted + ' ' + circumference"
+                      [attr.stroke-dashoffset]="0"/>
+              <circle cx="100" cy="100" [attr.r]="radius" class="ring-seg seg-refused"
+                      [attr.stroke-dasharray]="arcs().refused + ' ' + circumference"
+                      [attr.stroke-dashoffset]="arcs().offsetRefused"/>
+              <circle cx="100" cy="100" [attr.r]="radius" class="ring-seg seg-pending"
+                      [attr.stroke-dasharray]="arcs().pending + ' ' + circumference"
+                      [attr.stroke-dashoffset]="arcs().offsetPending"/>
+            </svg>
+            <div class="ring-center">
+              <strong>{{ acceptanceRate() }}%</strong>
+              <span>taux d'acceptation</span>
+            </div>
+          </div>
+          <ul class="legend">
+            <li><span class="dot seg-accepted"></span>Acceptées</li>
+            <li><span class="dot seg-refused"></span>Refusées</li>
+            <li><span class="dot seg-pending"></span>En attente</li>
+          </ul>
+        } @else {
+          <p class="empty">Aucune demande sur cette période.</p>
+        }
+      </article>
+
+      <article class="panel">
+        <h3 class="panel-title">Détail par statut</h3>
+        <div class="bar-row">
+          <div class="bar-head"><span>En attente</span><span>{{ s.pending }}</span></div>
+          <div class="bar-track"><div class="bar-fill fill-pending" [style.width.%]="share().pending"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>Acceptées</span><span>{{ s.accepted }}</span></div>
+          <div class="bar-track"><div class="bar-fill fill-accepted" [style.width.%]="share().accepted"></div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-head"><span>Refusées</span><span>{{ s.refused }}</span></div>
+          <div class="bar-track"><div class="bar-fill fill-refused" [style.width.%]="share().refused"></div></div>
+        </div>
+
+        <div class="speed">
+          <div class="speed-icon"><i class="bi bi-stopwatch"></i></div>
+          <div>
+            <span class="kpi-label">Délai moyen de décision</span>
+            <strong class="speed-value">{{ fmt(s.avgDecisionSeconds) }}</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+  }
+
+  @if (!loading() && !error() && !stats()) {
+    <p class="empty">Aucune donnée disponible.</p>
+  }
+</div>

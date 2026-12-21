@@ -1,1 +1,88 @@
-<p>credit-form works!</p>
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Nouvelle demande de crédit</h2>
+      <p class="page-subtitle">Indiquez le montant et la durée souhaités</p>
+    </div>
+  </header>
+
+  @if (reference()) {
+    <section class="success card">
+      <div class="success-icon"><i class="bi bi-check-lg"></i></div>
+      <div class="success-body">
+        <h3>Demande enregistrée</h3>
+        <p>Référence : <code class="ref">{{ reference() }}</code></p>
+        <p class="muted">Vous recevrez une notification dès que votre demande sera traitée.</p>
+      </div>
+      <button type="button" class="btn-primary" (click)="newRequest()">
+        <i class="bi bi-plus-lg"></i> Nouvelle demande
+      </button>
+    </section>
+  }
+
+  <section class="cf-card form-card">
+
+    <div class="field">
+      <label for="amount" class="field-label">Montant souhaité</label>
+      <input id="amount" class="amount-input" type="number" min="1" step="100"
+             [(ngModel)]="amount" [disabled]="sending()"
+             [class.invalid]="amountError()">
+      <div class="chips">
+        @for (a of quickAmounts; track a) {
+          <button type="button" class="chip" [class.active]="amount === a" (click)="setAmount(a)" [disabled]="sending()">
+            {{ a | number:'1.0-0' }}
+          </button>
+        }
+      </div>
+      @if (amountError()) { <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ amountError() }}</div> }
+    </div>
+
+    <div class="field">
+      <label for="months" class="field-label">Durée</label>
+      <div class="months-row">
+        <input id="months" class="months-input" type="number" min="1" max="360" step="1"
+               [(ngModel)]="months" [disabled]="sending()"
+               [class.invalid]="monthsError()">
+        <span class="unit">mois</span>
+      </div>
+      <div class="chips">
+        @for (d of quickDurations; track d) {
+          <button type="button" class="chip" [class.active]="months === d" (click)="setMonths(d)" [disabled]="sending()">
+            {{ d }} mois
+          </button>
+        }
+      </div>
+      @if (monthsError()) { <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ monthsError() }}</div> }
+    </div>
+
+    @if (!confirming()) {
+      <button type="button" class="btn-primary btn-block" (click)="askConfirm()" [disabled]="!valid() || sending()">
+        Continuer
+      </button>
+    } @else {
+      <div class="confirm">
+        <h4>Récapitulatif</h4>
+        <dl class="summary">
+          <div><dt>Montant</dt><dd>{{ amount | number:'1.0-0' }}</dd></div>
+          <div><dt>Durée</dt><dd>{{ months }} mois</dd></div>
+          <div><dt>Canal</dt><dd>Angular</dd></div>
+        </dl>
+        <div class="confirm-actions">
+          <button type="button" class="btn-ghost" (click)="confirming.set(false)" [disabled]="sending()">Modifier</button>
+          <button type="button" class="btn-success" (click)="send()" [disabled]="sending()">
+            @if (sending()) { <span class="spinner"></span> } @else { <i class="bi bi-check2-circle"></i> }
+            Confirmer le dépôt
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (error()) {
+    <div class="alert-box">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ error() }}</span>
+    </div>
+  }
+</div>

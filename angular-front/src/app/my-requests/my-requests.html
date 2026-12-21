@@ -1,1 +1,89 @@
-<p>my-requests works!</p>
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Mes demandes</h2>
+      <p class="page-subtitle">Suivez l'état de vos demandes de crédit</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-ghost" (click)="load()" [disabled]="loading()">
+        <i class="bi bi-arrow-clockwise" [class.spin]="loading()"></i> Actualiser
+      </button>
+      <a class="btn-primary" routerLink="/credit/new"><i class="bi bi-plus-lg"></i> Nouvelle demande</a>
+    </div>
+  </header>
+
+  <section class="summary">
+    <article class="stat stat-total">
+      <i class="bi bi-files"></i>
+      <div><span>Total</span><strong>{{ counts().ALL }}</strong></div>
+    </article>
+    <article class="stat stat-pending">
+      <i class="bi bi-hourglass-split"></i>
+      <div><span>En attente</span><strong>{{ counts().PENDING }}</strong></div>
+    </article>
+    <article class="stat stat-accepted">
+      <i class="bi bi-check-circle-fill"></i>
+      <div><span>Acceptées</span><strong>{{ counts().ACCEPTED }}</strong></div>
+    </article>
+    <article class="stat stat-refused">
+      <i class="bi bi-x-circle-fill"></i>
+      <div><span>Refusées</span><strong>{{ counts().REFUSED }}</strong></div>
+    </article>
+  </section>
+
+  <section class="tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">Toutes</button>
+    <button type="button" role="tab" [class.active]="filter() === 'PENDING'" (click)="filter.set('PENDING')">En attente</button>
+    <button type="button" role="tab" [class.active]="filter() === 'ACCEPTED'" (click)="filter.set('ACCEPTED')">Acceptées</button>
+    <button type="button" role="tab" [class.active]="filter() === 'REFUSED'" (click)="filter.set('REFUSED')">Refusées</button>
+  </section>
+
+  @if (error()) {
+    <div class="alert-box">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading() && items().length === 0) {
+    <div class="grid">
+      @for (i of [1,2,3]; track i) { <div class="req-card skeleton"></div> }
+    </div>
+  } @else if (filtered().length === 0) {
+    <section class="card empty">
+      <i class="bi bi-inbox"></i>
+      <p>{{ items().length === 0 ? "Vous n'avez encore fait aucune demande." : 'Aucune demande dans cette catégorie.' }}</p>
+      @if (items().length === 0) {
+        <a class="btn-primary" routerLink="/credit/new">Faire ma première demande</a>
+      }
+    </section>
+  } @else {
+    <section class="grid">
+      @for (r of filtered(); track r.reference) {
+        <article class="req-card status-{{ statusKey(r.status) }}">
+          <header class="req-head">
+            <code class="ref">{{ r.reference }}</code>
+            <span class="pill pill-{{ statusKey(r.status) }}"><span class="pill-dot"></span>{{ statusLabel(r.status) }}</span>
+          </header>
+
+          <div class="amount">
+            <span class="amount-value">{{ r.amount | number:'1.0-0' }}</span>
+            <span class="amount-label">montant demandé</span>
+          </div>
+
+          <dl class="meta">
+            <div><dt>Durée</dt><dd>{{ r.durationMonths }} mois</dd></div>
+            <div><dt>Canal</dt><dd><span class="chip">{{ r.channel }}</span></dd></div>
+            <div><dt>Déposée le</dt><dd>{{ r.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+          </dl>
+
+          @if (r.decisionReason) {
+            <p class="reason"><i class="bi bi-chat-left-text"></i> {{ r.decisionReason }}</p>
+          }
+        </article>
+      }
+    </section>
+  }
+</div>

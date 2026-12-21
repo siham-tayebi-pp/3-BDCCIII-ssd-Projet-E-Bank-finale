@@ -1,7 +1,72 @@
-<div class="p-3">
-  <h3>Mes notifications</h3>
-  @if (error()) { <div class="text-danger">{{error()}}</div> }
-  @for (n of items(); track n.id) {
-    <div class="alert alert-info">{{n.message}} <small class="text-muted">({{n.createdAt | date:'short'}})</small></div>
-  } @empty { <p>Aucune notification.</p> }
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Notifications</h2>
+      <p class="page-subtitle">Décisions sur vos demandes de crédit</p>
+    </div>
+    <button type="button" class="btn-ghost" (click)="load()" [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise" [class.spin]="loading()"></i> Actualiser
+    </button>
+  </header>
+
+  <section class="tabs" role="tablist">
+    <button type="button" role="tab" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">
+      Toutes <span class="count">{{ counts().ALL }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="filter() === 'ACCEPTED'" (click)="filter.set('ACCEPTED')">
+      Acceptées <span class="count count-accepted">{{ counts().ACCEPTED }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="filter() === 'REFUSED'" (click)="filter.set('REFUSED')">
+      Refusées <span class="count count-refused">{{ counts().REFUSED }}</span>
+    </button>
+  </section>
+
+  @if (error()) {
+    <div class="alert-box">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ error() }}</span>
+      <button type="button" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading() && items().length === 0) {
+    <div class="card timeline">
+      @for (i of [1,2,3]; track i) { <div class="skeleton-row"></div> }
+    </div>
+  } @else if (groups().length === 0) {
+    <section class="card empty">
+      <i class="bi bi-bell-slash"></i>
+      <p>{{ items().length === 0 ? 'Aucune notification pour le moment.' : 'Aucune notification dans cette catégorie.' }}</p>
+      @if (items().length === 0) {
+        <a class="btn-primary" routerLink="/credit/new">Faire une demande de crédit</a>
+      }
+    </section>
+  } @else {
+    @for (g of groups(); track g.label) {
+      <section class="group">
+        <h3 class="group-label">{{ g.label }}</h3>
+        <div class="card timeline">
+          @for (n of g.items; track n.id) {
+            <article class="notif kind-{{ n.kind | lowercase }}">
+              <div class="notif-icon">
+                @switch (n.kind) {
+                  @case ('ACCEPTED') { <i class="bi bi-check-lg"></i> }
+                  @case ('REFUSED') { <i class="bi bi-x-lg"></i> }
+                  @default { <i class="bi bi-bell-fill"></i> }
+                }
+              </div>
+              <div class="notif-body">
+                <p class="notif-message">{{ n.message }}</p>
+                <div class="notif-meta">
+                  @if (n.reference) { <code class="ref">{{ n.reference }}</code> }
+                  <span class="time"><i class="bi bi-clock"></i> {{ n.createdAt | date:'HH:mm' }}</span>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
 </div>

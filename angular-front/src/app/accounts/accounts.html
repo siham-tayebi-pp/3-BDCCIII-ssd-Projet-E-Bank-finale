@@ -1,40 +1,81 @@
+<div class="page">
 
-<div class="p-3">
-    @if (loadingService.isLoading()) {
-      <div class="spinner-border text-primary" role="status">
-<span class="visually-hidden">Loading ...</span>
-      </div>
-    }
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Mes comptes</h2>
+      <p class="page-subtitle">Soldes et détails de vos comptes bancaires</p>
+    </div>
+    <button type="button" class="btn-ghost" (click)="reload()">
+      <i class="bi bi-arrow-clockwise"></i> Actualiser
+    </button>
+  </header>
+
   @if (accounts$ | async; as state) {
-    @if (state.status == RequestStatus. ERROR){
-      <div class="text-danger">
-        {{state.errorMessage}}
-      </div>
-    } @else if (state.status == RequestStatus.SUCCESS) {
-      <table class="table">
-        <thead>
-        <tr>
-          <th>ID</th>
-          <th>Balance</th>
-          <th>Date</th>
-          <th>Type</th>
-          <th>CustomerId</th>
-        </tr>
-        </thead>
 
-        <tbody>
-          @for (acc of state.accounts; track acc) {
-            <tr>
-              <td>{{ acc.id }}</td>
-              <td>{{ acc.balance }}</td>
-              <td>{{ acc.createdAt }}</td>
-              <td>{{ acc.type }}</td>
-              <td>{{ acc.customerId }}</td>
-            </tr>
+    @if (state.status === RequestStatus.ERROR) {
+      <div class="alert-box">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>{{ state.errorMessage }}</span>
+        <button type="button" (click)="reload()">Réessayer</button>
+      </div>
+    } @else {
+
+      <section class="summary">
+        <article class="stat stat-total">
+          <i class="bi bi-wallet2"></i>
+          <div><span>Solde total</span><strong>{{ totalBalance(state.accounts) | number:'1.2-2' }}</strong></div>
+        </article>
+        <article class="stat stat-count">
+          <i class="bi bi-bank"></i>
+          <div><span>Comptes</span><strong>{{ count(state.accounts) }}</strong></div>
+        </article>
+      </section>
+
+      <div class="toolbar">
+        <div class="search">
+          <i class="bi bi-search"></i>
+          <input type="search" placeholder="Rechercher (ID, type, client)…"
+                 [ngModel]="query()" (ngModelChange)="query.set($event)">
+        </div>
+      </div>
+
+      @if (filter(state.accounts).length === 0) {
+        <section class="card empty">
+          <i class="bi bi-inbox"></i>
+          <p>{{ count(state.accounts) === 0 ? 'Aucun compte pour le moment.' : 'Aucun compte ne correspond à la recherche.' }}</p>
+        </section>
+      } @else {
+        <section class="grid">
+          @for (acc of filter(state.accounts); track acc.id ?? $index) {
+            <article class="account">
+              <header class="account-head">
+                <span class="type-badge">{{ acc.type || 'Compte' }}</span>
+                <code class="acc-id">{{ acc.id }}</code>
+              </header>
+
+              <div class="balance" [class.negative]="(acc.balance ?? 0) < 0">
+                <span class="balance-value">{{ acc.balance | number:'1.2-2' }}</span>
+                <span class="balance-label">solde disponible</span>
+              </div>
+
+              <dl class="meta">
+                <div><dt>Client</dt><dd>#{{ acc.customerId }}</dd></div>
+                <div><dt>Ouvert le</dt><dd>{{ acc.createdAt | date:'dd/MM/yyyy' }}</dd></div>
+              </dl>
+            </article>
           }
-        </tbody>
-      </table>
+        </section>
+      }
     }
 
+  } @else {
+    <!-- chargement -->
+    <div class="summary">
+      <div class="stat skeleton"></div>
+      <div class="stat skeleton"></div>
+    </div>
+    <div class="grid">
+      @for (i of [1,2,3]; track i) { <div class="account skeleton"></div> }
+    </div>
   }
 </div>

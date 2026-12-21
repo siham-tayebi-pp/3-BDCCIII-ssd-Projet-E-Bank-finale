@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(ar -> ar
                         .requestMatchers("/h2-console/**", "/actuator/health",
-                                "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**","/notifications/**").permitAll()
+                                "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 //                        .requestMatchers("/mcp/**").hasAuthority("BOT")   // outils MCP réservés au bot
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtAuthConverter)))

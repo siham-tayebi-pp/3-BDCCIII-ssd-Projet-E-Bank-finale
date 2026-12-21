@@ -1,32 +1,67 @@
+<div class="chat">
 
-<div class="p-3">
-
-  <div class="card-body">
-    <input [(ngModel)]="query" type="text" class="form-control m-2" style="display: inline; width: 80%">
-    <button (click)="askAgentStream()" class="btn btn-primary" style="display: inline">
-      <i class="bi bi-search"></i>
+  <header class="chat-header">
+    <div class="bot-identity">
+      <div class="bot-avatar"><i class="bi bi-robot"></i><span class="online"></span></div>
+      <div>
+        <h2 class="chat-title">Assistant eBank</h2>
+        <p class="chat-subtitle">
+          @if (sending()) { En train de répondre… } @else { Posez une question sur vos comptes et vos crédits }
+        </p>
+      </div>
+    </div>
+    <button type="button" class="btn-clear" (click)="clear()" [disabled]="sending() || messages().length === 0" title="Vider la conversation">
+      <i class="bi bi-trash3"></i> Effacer
     </button>
+  </header>
 
-  </div>
-  <div class="card-body">
-    @if (loadingService.isLoading()) {
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading ...</span>
+  <section class="messages" #scroller>
+    @if (messages().length === 0) {
+      <div class="welcome">
+        <div class="welcome-icon"><i class="bi bi-chat-square-heart"></i></div>
+        <h3>Bonjour 👋</h3>
+        <p>Je peux vous aider à consulter vos comptes, suivre vos demandes de crédit et répondre à vos questions.</p>
+        <div class="suggestions">
+          @for (s of suggestions; track s) {
+            <button type="button" (click)="send(s)" [disabled]="sending()">{{ s }}</button>
+          }
+        </div>
       </div>
     }
-  </div>
-  <div class="card-body">
-      @if( response$ | async ; as resp){
-        @if( resp.type == 'Response'){
-          <markdown [data]="resp.content">
 
-          </markdown>
+    @for (m of messages(); track $index) {
+      <div class="row" [class.me]="m.role === 'user'">
+        @if (m.role === 'bot') {
+          <div class="avatar bot"><i class="bi bi-robot"></i></div>
         }
+        <div class="bubble" [class.user]="m.role === 'user'" [class.error]="m.error">
+          @if (m.role === 'user') {
+            <span class="plain">{{ m.text }}</span>
+          } @else if (m.streaming && !m.text) {
+            <span class="typing" aria-label="Le bot écrit"><i></i><i></i><i></i></span>
+          } @else {
+            <markdown [data]="m.text"></markdown>
+          }
+        </div>
+        @if (m.role === 'user') {
+          <div class="avatar user"><i class="bi bi-person-fill"></i></div>
+        }
+      </div>
+    }
+  </section>
 
-
-      }
-  </div>
-
+  <footer class="composer">
+    <div class="input-wrap">
+      <textarea
+        rows="1"
+        placeholder="Écrivez votre message… (Entrée pour envoyer)"
+        [(ngModel)]="query"
+        (keydown)="onKey($event)"
+        [disabled]="sending()"
+        aria-label="Message"></textarea>
+    </div>
+    <button type="button" class="btn-send" (click)="send()" [disabled]="sending() || !query.trim()" aria-label="Envoyer">
+      @if (sending()) { <span class="spinner"></span> } @else { <i class="bi bi-send-fill"></i> }
+    </button>
+  </footer>
 </div>
-
-
